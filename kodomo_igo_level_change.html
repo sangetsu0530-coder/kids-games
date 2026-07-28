@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#58a55c" />
+  <title>こども囲碁 盤と強さ切り替え版</title>
+  <style>
+    :root {
+      --green: #4f9d57;
+      --green-dark: #2f7138;
+      --cream: #fffaf0;
+      --wood: #d6a85f;
+      --wood-dark: #a87431;
+      --ink: #24312a;
+      --orange: #f28c28;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 10%, #fff7c8 0 8%, transparent 9%),
+        linear-gradient(180deg, #dff3df, #fffaf0 55%);
+    }
+
+    button, select { font: inherit; }
+
+    .app {
+      width: min(920px, 100%);
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 4px 0 2px;
+      color: var(--green-dark);
+      font-size: clamp(28px, 6vw, 44px);
+      letter-spacing: .05em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-weight: 700;
+      color: #53675a;
+      font-size: clamp(14px, 3.5vw, 18px);
+    }
+
+    .panel {
+      background: rgba(255,255,255,.92);
+      border: 3px solid #cfe7d0;
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 10px 24px rgba(46, 90, 50, .14);
+    }
+
+    .top-controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    label {
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    select, .button {
+      border: 0;
+      border-radius: 14px;
+      min-height: 46px;
+      padding: 9px 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,.14);
+      transition: transform .08s, box-shadow .08s;
+    }
+
+    select {
+      background: #eef8ef;
+      color: var(--ink);
+      border: 2px solid #b9d9bc;
+    }
+
+    .button {
+      color: white;
+      background: var(--green);
+    }
+
+    .button.orange { background: var(--orange); }
+    .button.gray { background: #6f8174; }
+    .button.light {
+      background: #edf7ee;
+      color: var(--green-dark);
+      border: 2px solid #bad8bc;
+    }
+
+    .button:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0,0,0,.16);
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .status-card {
+      background: #f6fbf6;
+      border: 2px solid #d5e9d6;
+      border-radius: 14px;
+      padding: 9px 8px;
+      text-align: center;
+      min-height: 64px;
+    }
+
+    .status-card small {
+      display: block;
+      font-weight: 700;
+      color: #647368;
+      margin-bottom: 3px;
+    }
+
+    .status-card strong {
+      font-size: clamp(16px, 4vw, 22px);
+    }
+
+    .turn-stone {
+      display: inline-block;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      vertical-align: -4px;
+      margin-right: 6px;
+      border: 1px solid #555;
+    }
+
+    .black { background: radial-gradient(circle at 35% 30%, #555, #050505 68%); }
+    .white { background: radial-gradient(circle at 35% 30%, #fff, #d8d8d8 72%); }
+
+    .message {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin: 5px 0 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #fff8d8;
+      border: 2px solid #f1df91;
+      font-weight: 800;
+      font-size: clamp(15px, 3.5vw, 19px);
+    }
+
+    .board-wrap {
+      width: min(100%, 590px);
+      margin: 0 auto;
+      padding: 10px;
+      border-radius: 20px;
+      background: #8c5b25;
+      box-shadow: inset 0 0 0 3px #6f451a, 0 8px 16px rgba(0,0,0,.18);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      touch-action: manipulation;
+      cursor: pointer;
+      background: var(--wood);
+    }
+
+    .actions {
+      display: flex;
+      gap: 9px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .mini-rule {
+      margin: 12px auto 0;
+      max-width: 620px;
+      background: #edf8ee;
+      border: 2px dashed #9bc29f;
+      border-radius: 15px;
+      padding: 10px 13px;
+      font-weight: 700;
+      line-height: 1.65;
+    }
+
+    dialog {
+      width: min(680px, calc(100% - 24px));
+      border: 0;
+      border-radius: 22px;
+      padding: 0;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    }
+
+    dialog::backdrop { background: rgba(0,0,0,.45); }
+
+    .dialog-inner { padding: 20px; }
+    .dialog-inner h2 {
+      margin-top: 0;
+      color: var(--green-dark);
+      font-size: 28px;
+    }
+
+    .rule-list {
+      padding-left: 1.4em;
+      line-height: 1.9;
+      font-weight: 700;
+    }
+
+    .result-box {
+      text-align: center;
+      font-size: 20px;
+      line-height: 1.7;
+      padding: 12px;
+      background: #fff7cf;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 12px 0 2px;
+      font-size: 13px;
+      color: #68766c;
+    }
+
+    @media (max-width: 560px) {
+      .app { padding: 8px; }
+      .panel { padding: 10px; border-radius: 17px; }
+      .status { grid-template-columns: 1fr 1fr; }
+      .status-card:first-child { grid-column: 1 / -1; }
+      .button, select { min-height: 44px; padding: 8px 11px; }
+      .board-wrap { padding: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>🌱 こども囲碁</h1>
+      <p class="subtitle">盤の大きさとコンピューターの強さを切り替えられるよ</p>
+    </header>
+
+    <section class="panel">
+      <div class="top-controls">
+        <label for="boardSize">盤の大きさ</label>
+        <select id="boardSize">
+          <option value="7">7路盤（いちばんやさしい）</option>
+          <option value="9" selected>9路盤（おすすめ）</option>
+          <option value="13">13路盤（なれてきたら）</option>
+          <option value="19">19路盤（本格囲碁）</option>
+        </select>
+        <label for="mode">あそびかた</label>
+        <select id="mode">
+          <option value="cpu">コンピューターと対戦</option>
+          <option value="friend">ふたりで対戦</option>
+        </select>
+
+        <label for="difficulty">コンピューターのつよさ</label>
+        <select id="difficulty">
+          <option value="easy">やさしい</option>
+          <option value="normal" selected>ふつう</option>
+          <option value="hard">むずかしい</option>
+        </select>
+
+        <button class="button orange" id="newGame">🔄 はじめから</button>
+        <button class="button light" id="rules">📖 ルール</button>
+      </div>
+
+      <div class="status">
+        <div class="status-card">
+          <small>いまの番</small>
+          <strong id="turnText"><span class="turn-stone black"></span>黒</strong>
+        </div>
+        <div class="status-card">
+          <small>黒が取った石</small>
+          <strong id="blackCaptures">0こ</strong>
+        </div>
+        <div class="status-card">
+          <small>白が取った石</small>
+          <strong id="whiteCaptures">0こ</strong>
+        </div>
+      </div>
+
+      <div class="message" id="message">黒からスタート！線が交わるところをタップしてね。</div>
+
+      <div class="board-wrap">
+        <canvas id="board" aria-label="囲碁盤"></canvas>
+      </div>
+
+      <div class="actions">
+        <button class="button gray" id="undo">↩ 1手もどす</button>
+        <button class="button" id="hint">💡 ヒント</button>
+        <button class="button orange" id="pass">✋ パス</button>
+      </div>
+
+      <div class="mini-rule">
+        <b>かんたんルール：</b>
+        相手の石の上下左右をぜんぶ囲むと、その石を取れます。
+        ふたりが続けて「パス」したら、おしまいです。
+      </div>
+    </section>
+
+    <footer>インターネットがなくても遊べます。</footer>
+  </main>
+
+  <dialog id="ruleDialog">
+    <div class="dialog-inner">
+      <h2>囲碁のかんたんルール</h2>
+      <ol class="rule-list">
+        <li>黒と白が、かわりばんこに石を置きます。</li>
+        <li>石は、線と線が交わるところに置きます。</li>
+        <li>相手の石の上下左右をぜんぶふさぐと、その石を取れます。</li>
+        <li>自分の石がすぐ取られる場所には、置けません。</li>
+        <li>同じ形をすぐにくり返す置き方はできません。</li>
+        <li>置きたい場所がなければ「パス」を押します。</li>
+        <li>ふたりが続けてパスしたら、石と囲んだ場所を数えます。</li>
+      </ol>
+      <button class="button" id="closeRules">わかった！</button>
+    </div>
+  </dialog>
+
+  <dialog id="resultDialog">
+    <div class="dialog-inner">
+      <h2>🎉 おしまい！</h2>
+      <div class="result-box" id="resultText"></div>
+      <button class="button orange" id="playAgain">もう一度あそぶ</button>
+      <button class="button light" id="closeResult">盤を見る</button>
+    </div>
+  </dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  const EMPTY = 0;
+  const BLACK = 1;
+  const WHITE = 2;
+  const KOMI = 6.5;
+
+  const canvas = document.getElementById("board");
+  const ctx = canvas.getContext("2d");
+  const boardSizeSelect = document.getElementById("boardSize");
+  const modeSelect = document.getElementById("mode");
+  const difficultySelect = document.getElementById("difficulty");
+  const turnText = document.getElementById("turnText");
+  const blackCapturesEl = document.getElementById("blackCaptures");
+  const whiteCapturesEl = document.getElementById("whiteCaptures");
+  const messageEl = document.getElementById("message");
+  const ruleDialog = document.getElementById("ruleDialog");
+  const resultDialog = document.getElementById("resultDialog");
+  const resultText = document.getElementById("resultText");
+
+  let size = Number(boardSizeSelect.value);
+  let gameToken = 0;
+  let board = makeBoard();
+  let currentPlayer = BLACK;
+  let captures = {1: 0, 2: 0};
+  let consecutivePasses = 0;
+  let gameOver = false;
+  let history = [];
+  let positionHashes = [hashBoard(board)];
+  let hintPosition = null;
+  let aiThinking = false;
+  let lastMove = null;
+  let audioContext = null;
+
+  function makeBoard() {
+    return Array.from({ length: size }, () => Array(size).fill(EMPTY));
+  }
+
+  function cloneBoard(source) {
+    return source.map(row => row.slice());
+  }
+
+  function hashBoard(source) {
+    return source.map(row => row.join("")).join("/");
+  }
+
+  function opponent(color) {
+    return color === BLACK ? WHITE : BLACK;
+  }
+
+  function neighbors(r, c) {
+    const list = [];
+    if (r > 0) list.push([r - 1, c]);
+    if (r < size - 1) list.push([r + 1, c]);
+    if (c > 0) list.push([r, c - 1]);
+    if (c < size - 1) list.push([r, c + 1]);
+    return list;
+  }
+
+  function groupAndLiberties(source, r, c) {
+    const color = source[r][c];
+    const stack = [[r, c]];
+    const seen = new Set();
+    const group = [];
+    const liberties = new Set();
+
+    while (stack.length) {
+      const [cr, cc] = stack.pop();
+      const key = `${cr},${cc}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      group.push([cr, cc]);
+
+      for (const [nr, nc] of neighbors(cr, cc)) {
+        if (source[nr][nc] === EMPTY) {
+          liberties.add(`${nr},${nc}`);
+        } else if (source[nr][nc] === color && !seen.has(`${nr},${nc}`)) {
+          stack.push([nr, nc]);
+        }
+      }
+    }
+    return { group, liberties };
+  }
+
+  function simulateMove(source, color, r, c, checkKo = true) {
+    if (source[r][c] !== EMPTY) return { legal: false, reason: "そこには、もう石があります。" };
+
+    const next = cloneBoard(source);
+    next[r][c] = color;
+    let captured = 0;
+    const enemy = opponent(color);
+    const checked = new Set();
+
+    for (const [nr, nc] of neighbors(r, c)) {
+      if (next[nr][nc] !== enemy) continue;
+      const key = `${nr},${nc}`;
+      if (checked.has(key)) continue;
+
+      const info = groupAndLiberties(next, nr, nc);
+      info.group.forEach(([gr, gc]) => checked.add(`${gr},${gc}`));
+      if (info.liberties.size === 0) {
+        captured += info.group.length;
+        for (const [gr, gc] of info.group) next[gr][gc] = EMPTY;
+      }
+    }
+
+    const own = groupAndLiberties(next, r, c);
+    if (own.liberties.size === 0) {
+      return { legal: false, reason: "そこに置くと、自分の石がすぐ取られちゃうよ。" };
+    }
+
+    const newHash = hashBoard(next);
+    if (checkKo && positionHashes.length >= 2 &&
+        newHash === positionHashes[positionHashes.length - 2]) {
+      return { legal: false, reason: "同じ形をすぐにくり返すことはできないよ。" };
+    }
+
+    return { legal: true, board: next, captured, liberties: own.liberties.size, hash: newHash };
+  }
+
+  function saveSnapshot() {
+    history.push({
+      board: cloneBoard(board),
+      currentPlayer,
+      captures: {...captures},
+      consecutivePasses,
+      gameOver,
+      positionHashes: positionHashes.slice(),
+      lastMove: lastMove ? {...lastMove} : null
+    });
+  }
+
+  function restoreSnapshot(snapshot) {
+    board = cloneBoard(snapshot.board);
+    currentPlayer = snapshot.currentPlayer;
+    captures = {...snapshot.captures};
+    consecutivePasses = snapshot.consecutivePasses;
+    gameOver = snapshot.gameOver;
+    positionHashes = snapshot.positionHashes.slice();
+    lastMove = snapshot.lastMove ? {...snapshot.lastMove} : null;
+    hintPosition = null;
+    aiThinking = false;
+    updateUI();
+    drawBoard();
+  }
+
+  function playStone(r, c, isAI = false) {
+    if (gameOver || aiThinking && !isAI) return;
+    if (modeSelect.value === "cpu" && currentPlayer === WHITE && !isAI) {
+      setMessage("いまはコンピューターの番だよ。");
+      return;
+    }
+
+    const result = simulateMove(board, currentPlayer, r, c);
+    if (!result.legal) {
+      setMessage(result.reason);
+      playTone(180, 0.08);
+      return;
+    }
+
+    saveSnapshot();
+    board = result.board;
+    captures[currentPlayer] += result.captured;
+    positionHashes.push(result.hash);
+    consecutivePasses = 0;
+    lastMove = {r, c, color: currentPlayer};
+    hintPosition = null;
+
+    const placedColor = currentPlayer;
+    currentPlayer = opponent(currentPlayer);
+
+    if (result.captured > 0) {
+      setMessage(`${placedColor === BLACK ? "黒" : "白"}が石を ${result.captured}こ 取ったよ！`);
+      playTone(660, 0.11);
+    } else {
+      setMessage(`${currentPlayer === BLACK ? "黒" : "白"}の番です。`);
+      playTone(420, 0.06);
+    }
+
+    updateUI();
+    drawBoard();
+
+    if (modeSelect.value === "cpu" && currentPlayer === WHITE && !gameOver) {
+      computerTurn();
+    }
+  }
+
+  function passTurn(isAI = false) {
+    if (gameOver || aiThinking && !isAI) return;
+    if (modeSelect.value === "cpu" && currentPlayer === WHITE && !isAI) return;
+
+    saveSnapshot();
+    const passedColor = currentPlayer;
+    consecutivePasses++;
+    positionHashes.push(hashBoard(board));
+    lastMove = null;
+    hintPosition = null;
+    currentPlayer = opponent(currentPlayer);
+
+    if (consecutivePasses >= 2) {
+      gameOver = true;
+      updateUI();
+      drawBoard();
+      showResult();
+      return;
+    }
+
+    setMessage(`${passedColor === BLACK ? "黒" : "白"}はパスしました。${currentPlayer === BLACK ? "黒" : "白"}の番です。`);
+    updateUI();
+    drawBoard();
+
+    if (modeSelect.value === "cpu" && currentPlayer === WHITE) {
+      computerTurn();
+    }
+  }
+
+  function difficultyName() {
+    const names = {
+      easy: "やさしい",
+      normal: "ふつう",
+      hard: "むずかしい"
+    };
+    return names[difficultySelect.value] || "ふつう";
+  }
+
+  function savedStoneCount(color, r, c) {
+    const checked = new Set();
+    let saved = 0;
+    const libertyKey = `${r},${c}`;
+
+    for (const [nr, nc] of neighbors(r, c)) {
+      if (board[nr][nc] !== color) continue;
+      const info = groupAndLiberties(board, nr, nc);
+      const groupKey = info.group
+        .map(([gr, gc]) => `${gr},${gc}`)
+        .sort()
+        .join("|");
+
+      if (checked.has(groupKey)) continue;
+      checked.add(groupKey);
+
+      if (info.liberties.size === 1 && info.liberties.has(libertyKey)) {
+        saved += info.group.length;
+      }
+    }
+    return saved;
+  }
+
+  function atariStoneCount(source, color, r, c) {
+    const enemy = opponent(color);
+    const checked = new Set();
+    let stones = 0;
+
+    for (const [nr, nc] of neighbors(r, c)) {
+      if (source[nr][nc] !== enemy) continue;
+      const info = groupAndLiberties(source, nr, nc);
+      const groupKey = info.group
+        .map(([gr, gc]) => `${gr},${gc}`)
+        .sort()
+        .join("|");
+
+      if (checked.has(groupKey)) continue;
+      checked.add(groupKey);
+
+      if (info.liberties.size === 1) {
+        stones += info.group.length;
+      }
+    }
+    return stones;
+  }
+
+  function openingBonus(r, c) {
+    const stones = board.flat().filter(value => value !== EMPTY).length;
+    if (stones > Math.max(8, size * 1.2)) return 0;
+
+    const edgeDistance = Math.min(r, c, size - 1 - r, size - 1 - c);
+    const goodDistance = size >= 13 ? 3 : size >= 9 ? 2 : 1;
+    return Math.max(0, 5 - Math.abs(edgeDistance - goodDistance) * 2);
+  }
+
+  function legalMovesFor(color) {
+    const moves = [];
+    const center = (size - 1) / 2;
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (board[r][c] !== EMPTY) continue;
+
+        const result = simulateMove(board, color, r, c);
+        if (!result.legal) continue;
+
+        const centerDistance = Math.abs(r - center) + Math.abs(c - center);
+        const saved = savedStoneCount(color, r, c);
+        const atari = atariStoneCount(result.board, color, r, c);
+
+        let nearbyFriends = 0;
+        let nearbyEnemies = 0;
+        let emptyNeighbors = 0;
+
+        for (const [nr, nc] of neighbors(r, c)) {
+          if (board[nr][nc] === color) nearbyFriends++;
+          if (board[nr][nc] === opponent(color)) nearbyEnemies++;
+          if (board[nr][nc] === EMPTY) emptyNeighbors++;
+        }
+
+        let score =
+          result.captured * 42 +
+          saved * 18 +
+          atari * 8 +
+          result.liberties * 2.2 +
+          nearbyFriends * 2.4 +
+          nearbyEnemies * 1.8 +
+          emptyNeighbors * 0.6 +
+          openingBonus(r, c) -
+          centerDistance * 0.18 +
+          Math.random() * 2.5;
+
+        // すぐ取られそうな手は避ける
+        if (result.liberties === 1 && result.captured === 0) score -= 24;
+
+        moves.push({
+          r,
+          c,
+          score,
+          captured: result.captured,
+          liberties: result.liberties,
+          saved,
+          atari,
+          nextBoard: result.board
+        });
+      }
+    }
+
+    moves.sort((a, b) => b.score - a.score);
+    return moves;
+  }
+
+  function biggestReplyCapture(source, color) {
+    let biggest = 0;
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (source[r][c] !== EMPTY) continue;
+        const reply = simulateMove(source, color, r, c, false);
+        if (reply.legal && reply.captured > biggest) {
+          biggest = reply.captured;
+        }
+      }
+    }
+    return biggest;
+  }
+
+  function chooseComputerMove(moves) {
+    const difficulty = difficultySelect.value;
+
+    if (difficulty === "easy") {
+      // やさしい：かなり自由に置く。危険すぎる手だけ少し避ける
+      const safeMoves = moves.filter(move => move.liberties >= 2 || move.captured > 0);
+      const choices = safeMoves.length ? safeMoves : moves;
+      return choices[Math.floor(Math.random() * choices.length)];
+    }
+
+    if (difficulty === "hard") {
+      // むずかしい：良さそうな手を比べ、次に石を取られないかも調べる
+      const candidateCount = size >= 19 ? 7 : 10;
+      const candidates = moves.slice(0, Math.min(candidateCount, moves.length));
+
+      for (const move of candidates) {
+        const replyCapture = biggestReplyCapture(move.nextBoard, BLACK);
+        move.hardScore =
+          move.score -
+          replyCapture * 36 +
+          move.saved * 8 +
+          move.atari * 5;
+      }
+
+      candidates.sort((a, b) => b.hardScore - a.hardScore);
+
+      // 毎回完全に同じ手にならないよう、上位2手から選ぶこともある
+      if (candidates.length > 1 && Math.random() < 0.18) {
+        return candidates[1];
+      }
+      return candidates[0];
+    }
+
+    // ふつう：上位の候補から選ぶ
+    const topCount = size >= 13 ? 7 : 5;
+    const top = moves.slice(0, Math.min(topCount, moves.length));
+    return top[Math.floor(Math.random() * top.length)];
+  }
+
+  function computerTurn() {
+    const token = gameToken;
+    aiThinking = true;
+    setMessage(`コンピューター（${difficultyName()}）が考えています…`);
+    updateUI();
+
+    window.setTimeout(() => {
+      if (token !== gameToken) return;
+      if (gameOver || currentPlayer !== WHITE || modeSelect.value !== "cpu") {
+        aiThinking = false;
+        return;
+      }
+
+      const moves = legalMovesFor(WHITE);
+      const stones = board.flat().filter(v => v !== EMPTY).length;
+      const bestCapture = moves.length ? moves[0].captured : 0;
+      const difficulty = difficultySelect.value;
+
+      let passChance = 0.25;
+      if (difficulty === "easy") passChance = 0.34;
+      if (difficulty === "hard") passChance = 0.12;
+
+      if (!moves.length ||
+          (stones > size * size * 0.72 && bestCapture === 0 && Math.random() < passChance)) {
+        aiThinking = false;
+        passTurn(true);
+        return;
+      }
+
+      const choice = chooseComputerMove(moves);
+      aiThinking = false;
+      playStone(choice.r, choice.c, true);
+    }, difficultySelect.value === "hard" ? (size === 19 ? 850 : 650) : 450);
+  }
+
+  function showHint() {
+    if (gameOver || aiThinking) return;
+    if (modeSelect.value === "cpu" && currentPlayer === WHITE) return;
+
+    const moves = legalMovesFor(currentPlayer);
+    if (!moves.length) {
+      hintPosition = null;
+      setMessage("置ける場所がないので、パスしてね。");
+    } else {
+      hintPosition = {r: moves[0].r, c: moves[0].c};
+      setMessage("水色の丸のところに置いてみよう！");
+    }
+    drawBoard();
+  }
+
+  function undoMove() {
+    if (aiThinking || history.length === 0) {
+      setMessage(history.length === 0 ? "まだ、もどせる手がありません。" : "コンピューターが考えています。");
+      return;
+    }
+
+    let snapshot = history.pop();
+    restoreSnapshot(snapshot);
+
+    // コンピューター対戦では、できるだけ自分の番まで戻す
+    if (modeSelect.value === "cpu" && currentPlayer === WHITE && history.length > 0) {
+      snapshot = history.pop();
+      restoreSnapshot(snapshot);
+    }
+
+    gameOver = false;
+    resultDialog.close();
+    setMessage("1手もどしました。");
+    updateUI();
+    drawBoard();
+  }
+
+  function countScore() {
+    let black = 0;
+    let white = KOMI;
+    const seen = new Set();
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (board[r][c] === BLACK) black++;
+        else if (board[r][c] === WHITE) white++;
+        else {
+          const key = `${r},${c}`;
+          if (seen.has(key)) continue;
+
+          const stack = [[r, c]];
+          const region = [];
+          const borders = new Set();
+
+          while (stack.length) {
+            const [cr, cc] = stack.pop();
+            const k = `${cr},${cc}`;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            region.push([cr, cc]);
+
+            for (const [nr, nc] of neighbors(cr, cc)) {
+              if (board[nr][nc] === EMPTY && !seen.has(`${nr},${nc}`)) {
+                stack.push([nr, nc]);
+              } else if (board[nr][nc] !== EMPTY) {
+                borders.add(board[nr][nc]);
+              }
+            }
+          }
+
+          if (borders.size === 1) {
+            if (borders.has(BLACK)) black += region.length;
+            if (borders.has(WHITE)) white += region.length;
+          }
+        }
+      }
+    }
+
+    return {black, white};
+  }
+
+  function showResult() {
+    const score = countScore();
+    let winnerText;
+    if (score.black > score.white) {
+      winnerText = `⚫ 黒の勝ち！<br>差は ${(score.black - score.white).toFixed(1)} 目です。`;
+    } else if (score.white > score.black) {
+      winnerText = `⚪ 白の勝ち！<br>差は ${(score.white - score.black).toFixed(1)} 目です。`;
+    } else {
+      winnerText = "引き分けです！";
+    }
+
+    resultText.innerHTML =
+      `${winnerText}<br><br>` +
+      `${size}路盤<br>` +
+      `黒：${score.black.toFixed(1)} 目<br>` +
+      `白：${score.white.toFixed(1)} 目<br>` +
+      `<small>※白には最初から ${KOMI} 目を足しています。</small>`;
+
+    resultDialog.showModal();
+    setMessage("ゲーム終了！");
+    playTone(780, 0.18);
+  }
+
+  function newGame() {
+    gameToken++;
+    size = Number(boardSizeSelect.value);
+    board = makeBoard();
+    currentPlayer = BLACK;
+    captures = {1: 0, 2: 0};
+    consecutivePasses = 0;
+    gameOver = false;
+    history = [];
+    positionHashes = [hashBoard(board)];
+    hintPosition = null;
+    aiThinking = false;
+    lastMove = null;
+    if (resultDialog.open) resultDialog.close();
+    setMessage(`${size}路盤でスタート！黒から置いてね。`);
+    updateUI();
+    drawBoard();
+  }
+
+  function setMessage(text) {
+    messageEl.textContent = text;
+  }
+
+  function updateUI() {
+    const colorName = currentPlayer === BLACK ? "黒" : "白";
+    const colorClass = currentPlayer === BLACK ? "black" : "white";
+    turnText.innerHTML = `<span class="turn-stone ${colorClass}"></span>${colorName}`;
+    blackCapturesEl.textContent = `${captures[BLACK]}こ`;
+    whiteCapturesEl.textContent = `${captures[WHITE]}こ`;
+  }
+
+  function playTone(frequency, seconds) {
+    try {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.08, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + seconds);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + seconds);
+    } catch (_) {
+      // 音が出せない環境でもゲームは続けられます
+    }
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.width * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawBoard();
+  }
+
+  function boardMetrics() {
+    const w = canvas.getBoundingClientRect().width;
+    const paddingRatio = size >= 19 ? 0.05 : size >= 13 ? 0.06 : 0.075;
+    const padding = Math.max(18, w * paddingRatio);
+    const spacing = (w - padding * 2) / (size - 1);
+    return {w, padding, spacing};
+  }
+
+  function drawBoard() {
+    const {w, padding, spacing} = boardMetrics();
+    ctx.clearRect(0, 0, w, w);
+
+    // 木目風の背景
+    const gradient = ctx.createLinearGradient(0, 0, w, w);
+    gradient.addColorStop(0, "#e5bb72");
+    gradient.addColorStop(1, "#c99349");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, w);
+
+    ctx.globalAlpha = 0.12;
+    ctx.strokeStyle = "#704217";
+    ctx.lineWidth = 1;
+    for (let y = 10; y < w; y += 17) {
+      ctx.beginPath();
+      ctx.moveTo(0, y + Math.sin(y) * 2);
+      ctx.bezierCurveTo(w * .3, y - 3, w * .7, y + 5, w, y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 盤の線
+    ctx.strokeStyle = "#3e2b18";
+    ctx.lineWidth = Math.max(1.2, w / 350);
+    for (let i = 0; i < size; i++) {
+      const p = padding + i * spacing;
+      ctx.beginPath();
+      ctx.moveTo(padding, p);
+      ctx.lineTo(w - padding, p);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(p, padding);
+      ctx.lineTo(p, w - padding);
+      ctx.stroke();
+    }
+
+    // 星
+    let stars = [];
+    if (size === 7) stars = [[2,2],[2,4],[3,3],[4,2],[4,4]];
+    if (size === 9) stars = [[2,2],[2,6],[4,4],[6,2],[6,6]];
+    if (size === 13) stars = [[3,3],[3,9],[6,6],[9,3],[9,9]];
+    if (size === 19) stars = [
+      [3,3],[3,9],[3,15],
+      [9,3],[9,9],[9,15],
+      [15,3],[15,9],[15,15]
+    ];
+    ctx.fillStyle = "#302315";
+    for (const [r, c] of stars) {
+      ctx.beginPath();
+      ctx.arc(padding + c * spacing, padding + r * spacing, Math.max(2.2, spacing * .085), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ヒント
+    if (hintPosition) {
+      const x = padding + hintPosition.c * spacing;
+      const y = padding + hintPosition.r * spacing;
+      ctx.beginPath();
+      ctx.arc(x, y, spacing * .30, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(80, 210, 230, .75)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#087c91";
+      ctx.stroke();
+    }
+
+    // 石
+    const radius = Math.max(4.5, spacing * .43);
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const color = board[r][c];
+        if (color === EMPTY) continue;
+
+        const x = padding + c * spacing;
+        const y = padding + r * spacing;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,.35)";
+        ctx.shadowBlur = radius * .25;
+        ctx.shadowOffsetY = radius * .14;
+
+        const stoneGradient = ctx.createRadialGradient(
+          x - radius * .34, y - radius * .38, radius * .08,
+          x, y, radius
+        );
+        if (color === BLACK) {
+          stoneGradient.addColorStop(0, "#777");
+          stoneGradient.addColorStop(.35, "#222");
+          stoneGradient.addColorStop(1, "#020202");
+        } else {
+          stoneGradient.addColorStop(0, "#fff");
+          stoneGradient.addColorStop(.65, "#eeeeee");
+          stoneGradient.addColorStop(1, "#bdbdbd");
+        }
+
+        ctx.fillStyle = stoneGradient;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = color === BLACK ? "#000" : "#8d8d8d";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 最後に置いた石の印
+        if (lastMove && lastMove.r === r && lastMove.c === c) {
+          ctx.beginPath();
+          ctx.arc(x, y, radius * .18, 0, Math.PI * 2);
+          ctx.fillStyle = color === BLACK ? "#fff" : "#222";
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  function pointerToIntersection(event) {
+    const rect = canvas.getBoundingClientRect();
+    const {padding, spacing} = boardMetrics();
+    const clientX = event.clientX ?? event.touches?.[0]?.clientX;
+    const clientY = event.clientY ?? event.touches?.[0]?.clientY;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const c = Math.round((x - padding) / spacing);
+    const r = Math.round((y - padding) / spacing);
+
+    if (r < 0 || r >= size || c < 0 || c >= size) return null;
+
+    const px = padding + c * spacing;
+    const py = padding + r * spacing;
+    const hitRadius = size >= 19 ? spacing * .54 : spacing * .48;
+    if (Math.hypot(x - px, y - py) > hitRadius) return null;
+    return {r, c};
+  }
+
+  canvas.addEventListener("click", event => {
+    const point = pointerToIntersection(event);
+    if (point) playStone(point.r, point.c);
+  });
+
+  document.getElementById("newGame").addEventListener("click", newGame);
+  document.getElementById("undo").addEventListener("click", undoMove);
+  document.getElementById("hint").addEventListener("click", showHint);
+  document.getElementById("pass").addEventListener("click", () => passTurn(false));
+  document.getElementById("rules").addEventListener("click", () => ruleDialog.showModal());
+  document.getElementById("closeRules").addEventListener("click", () => ruleDialog.close());
+  document.getElementById("playAgain").addEventListener("click", newGame);
+  document.getElementById("closeResult").addEventListener("click", () => resultDialog.close());
+  boardSizeSelect.addEventListener("change", newGame);
+
+  modeSelect.addEventListener("change", () => {
+    difficultySelect.disabled = modeSelect.value !== "cpu";
+    newGame();
+  });
+
+  difficultySelect.addEventListener("change", () => {
+    gameToken++;
+    aiThinking = false;
+    setMessage(`コンピューターのつよさを「${difficultyName()}」に変えたよ。`);
+
+    if (modeSelect.value === "cpu" && currentPlayer === WHITE && !gameOver) {
+      computerTurn();
+    }
+  });
+
+  window.addEventListener("resize", resizeCanvas);
+
+  difficultySelect.disabled = modeSelect.value !== "cpu";
+  updateUI();
+  requestAnimationFrame(resizeCanvas);
+})();
+</script>
+</body>
+</html>
